@@ -7,6 +7,7 @@ import { clock, duration, useNow } from "../lib/time";
 import { executorInfo } from "../lib/agents";
 import { Btn, Spinner, useActions } from "./actions";
 import { TaskCard, TaskEditor } from "./TaskCard";
+import { copyText } from "./Drawer";
 import { isSfxEnabled, playCue, setSfxEnabled } from "../lib/sound";
 
 const KEY = "round";
@@ -185,6 +186,8 @@ const OUTCOME: Record<Execution["status"], { label: string; tone: string }> = {
 };
 
 function Outcome({ execution }: { execution: Execution }) {
+  const { toast } = useActions();
+  const branch = execution.branch;
   const o = OUTCOME[execution.status];
   const took = execution.endedAt ? duration(execution.endedAt - execution.startedAt) : null;
   return (
@@ -200,13 +203,18 @@ function Outcome({ execution }: { execution: Execution }) {
         <div>
           <dt>Branch</dt>
           <dd>
-            {execution.branch ? (
+            {branch ? (
               <span className="outcome__branch">
-                <code>{execution.branch}</code>
+                <code>{branch}</code>
                 <Btn
                   size="sm"
                   variant="ghost"
-                  onClick={() => navigator.clipboard?.writeText(execution.branch!)}
+                  onClick={async () => {
+                    const copied = await copyText(branch);
+                    toast(copied ? "success" : "error", copied
+                      ? "Branch copied"
+                      : "Copy failed. Select the branch name to copy it manually.");
+                  }}
                 >
                   Copy
                 </Btn>

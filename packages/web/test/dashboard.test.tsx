@@ -135,6 +135,44 @@ describe("Dashboard phases", () => {
 });
 
 describe("Dashboard actions", () => {
+  it("copies the completed branch using the browser fallback when Clipboard API is unavailable", async () => {
+    const execCommand = vi.fn(() => true);
+    Object.defineProperty(document, "execCommand", { configurable: true, value: execCommand });
+    try {
+      renderRound(makeRound("done", {
+        task: { ...task, status: "approved" },
+        execution: { ...execution, status: "succeeded" },
+      }));
+      const copy = button(/^copy$/i);
+      copy.focus();
+      fireEvent.click(copy);
+      expect(execCommand).toHaveBeenCalledWith("copy");
+      expect(await screen.findByText("Branch copied")).toBeTruthy();
+      expect(document.activeElement).toBe(copy);
+    } finally {
+      Reflect.deleteProperty(document, "execCommand");
+    }
+  });
+
+  it("reports copy failure and cleans up the fallback field when the browser denies copying", async () => {
+    Object.defineProperty(document, "execCommand", { configurable: true, value: vi.fn(() => { throw new Error("Denied"); }) });
+    try {
+      renderRound(makeRound("done", {
+        task: { ...task, status: "approved" },
+        execution: { ...execution, status: "succeeded" },
+      }));
+      const copy = button(/^copy$/i);
+      copy.focus();
+      fireEvent.click(copy);
+      expect((await screen.findByText("Copy failed. Select the branch name to copy it manually."))
+        .closest(".toast")?.classList.contains("toast--error")).toBe(true);
+      expect(document.querySelector("body > textarea")).toBeNull();
+      expect(document.activeElement).toBe(copy);
+    } finally {
+      Reflect.deleteProperty(document, "execCommand");
+    }
+  });
+
   it("Approve POSTs with the csrf header and never double-submits", async () => {
     let resolve!: (r: Response) => void;
     const fetchMock = vi.fn(() => new Promise<Response>((r) => (resolve = r)));
