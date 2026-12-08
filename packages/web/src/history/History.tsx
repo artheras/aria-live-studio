@@ -6,6 +6,7 @@ import { Spinner } from "../dashboard/actions";
 import { Logo } from "../dashboard/Header";
 import { SizeBadge, SourceBadge } from "../dashboard/TaskCard";
 import { playCue } from "../lib/sound";
+import { copyText } from "../dashboard/Drawer";
 
 const api = createApi(() => null);
 
@@ -118,8 +119,6 @@ export function HistoryCard({ r }: { r: RoundSummary }) {
   );
 }
 
-import { copyText } from "../dashboard/Drawer";
-
 function formatHistoryRecap(rounds: RoundSummary[]): string {
   const coBuilders = new Set<string>();
   const lines = ["# Aria Live Studio — Stream Recap", ""];
@@ -184,7 +183,7 @@ function HistoryAnalytics({ rounds }: { rounds: RoundSummary[] }) {
 export function HistoryPage() {
   const [rounds, setRounds] = useState<RoundSummary[] | null>(null);
   const [error, setError] = useState<{ message: string; auth: boolean } | null>(null);
-  const [copied, setCopied] = useState(false);
+  const [exportFeedback, setExportFeedback] = useState("");
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | "succeeded" | "failed" | "rejected">("all");
 
@@ -220,24 +219,41 @@ export function HistoryPage() {
         <h1 className="topbar__page">History</h1>
         <nav className="topbar__actions">
           {rounds && filtered.length > 0 && (
-            <button
-              type="button"
-              className="btn btn--ghost btn--sm"
-              onClick={async () => {
-                playCue("click");
-                const ok = await copyText(formatHistoryRecap(filtered));
-                if (ok) {
-                  setCopied(true);
-                  setTimeout(() => setCopied(false), 2000);
-                }
-              }}
-            >
-              {copied
-                ? "Copied Recap"
-                : filtered.length < rounds.length
-                  ? `Export Filtered (${filtered.length})`
-                  : "Export Recap (MD)"}
-            </button>
+            <>
+              <button
+                type="button"
+                className="btn btn--ghost btn--sm"
+                onClick={async () => {
+                  playCue("click");
+                  const ok = await copyText(formatHistoryRecap(filtered));
+                  setExportFeedback(ok ? "Recap copied." : "Couldn't copy the recap. Use Download to save it as a Markdown file.");
+                }}
+              >
+                Copy recap
+              </button>
+              <button
+                type="button"
+                className="btn btn--ghost btn--sm"
+                onClick={() => {
+                  playCue("click");
+                  const blob = new Blob([formatHistoryRecap(filtered)], { type: "text/markdown;charset=utf-8" });
+                  const url = URL.createObjectURL(blob);
+                  const link = document.createElement("a");
+                  link.href = url;
+                  link.download = "aria-live-stream-recap.md";
+                  document.body.appendChild(link);
+                  try {
+                    link.click();
+                  } finally {
+                    link.remove();
+                    setTimeout(() => URL.revokeObjectURL(url), 1000);
+                  }
+                  setExportFeedback(`Download started for ${filtered.length} ${filtered.length === 1 ? "round" : "rounds"}.`);
+                }}
+              >
+                {filtered.length < rounds.length ? `Download filtered (${filtered.length})` : "Download recap (.md)"}
+              </button>
+            </>
           )}
           <a className="btn btn--secondary btn--sm" href="/">
             Back to studio
@@ -245,6 +261,7 @@ export function HistoryPage() {
         </nav>
       </header>
       <main className="history">
+        <p role="status" className="muted">{exportFeedback}</p>
         {error ? (
           <div className="screen-center">
             <p className="callout callout--bad">{error.auth ? "Sign in to see past rounds." : error.message}</p>
@@ -269,7 +286,7 @@ export function HistoryPage() {
                 className="history-search"
                 placeholder="Search theme, winner, or branch..."
                 value={query}
-                onChange={(e) => setQuery(e.target.value)}
+                onChange={(e) => { setQuery(e.target.value); setExportFeedback(""); }}
               />
               <div className="history-filter-pills">
                 {(
@@ -287,6 +304,7 @@ export function HistoryPage() {
                     onClick={() => {
                       playCue("click");
                       setStatusFilter(v);
+                      setExportFeedback("");
                     }}
                   >
                     {label}
