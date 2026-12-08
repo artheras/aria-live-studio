@@ -44,7 +44,8 @@ result.**
 - **6-Step Round Workflow & Moderation**: Live stepper (`Ideas → Vote → Plan →
   Approve → Build → Done`), **Activity Feed** category filters (`All`, `Ideas`,
   `Votes`, `Builds`), per-viewer mute control to curb spam, **SFX** audio toggle,
-  and one-click session recap export in **History**.
+  and copy or download a Markdown recap in **History**. Search and status filters
+  also apply to the recap.
 - **Isolated Git Worktree Diff, Merge & Revert**: Inspect the coding agent's
   branch diff, merge winning changes, or revert a round directly from the
   dashboard (`GET /api/round/diff`, `POST /api/round/merge`,

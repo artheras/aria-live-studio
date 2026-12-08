@@ -3110,3 +3110,13 @@ input[type="checkbox"] {
     min-height: 560px;
   }
 }
+
+@media (max-width: 560px) {
+  .studio--history .topbar { flex-wrap: wrap; }
+  .studio--history .history__grid { grid-template-columns: minmax(0, 1fr); }
+  .studio--history .topbar__actions {
+    width: 100%;
+    margin-left: 0;
+    flex-wrap: wrap;
+  }
+}
