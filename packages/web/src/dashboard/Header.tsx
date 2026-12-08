@@ -179,7 +179,10 @@ function OverlayButton({ api }: { api: AriaApi }) {
             <Btn
               size="sm"
               variant="primary"
-              onClick={async () => toast("success", (await copyText(configuredUrl)) ? "Copied" : "Copy failed")}
+              onClick={async () => {
+                const copied = await copyText(configuredUrl);
+                toast(copied ? "success" : "error", copied ? "Copied" : "Copy failed. Select the URL to copy it manually.");
+              }}
             >
               Copy URL
             </Btn>
@@ -188,7 +191,10 @@ function OverlayButton({ api }: { api: AriaApi }) {
               onClick={async () => {
                 const sep = url.includes("?") ? "&" : "?";
                 const preset = `${url}${sep}pos=br&mode=card3d`;
-                toast("success", (await copyText(preset)) ? "OBS 3D preset copied" : "Copy failed");
+                const copied = await copyText(preset);
+                toast(copied ? "success" : "error", copied
+                  ? "OBS 3D preset copied"
+                  : "Copy failed. Select 3D Card and Bottom Right, then copy the URL manually.");
               }}
             >
               Copy 3D Card

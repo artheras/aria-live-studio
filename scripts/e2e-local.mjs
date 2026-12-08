@@ -21,7 +21,7 @@
  * Options: --phases=A,B,C,R  --skip-build (phase C uses the existing
  * packages/web/dist)  --keep (keep the temp dir with logs)  --twitch-cli=PATH
  * (default: $TWITCH_CLI, /tmp/gobin/twitch-cli or `twitch` on PATH).
- * Screenshots go to docs/screenshots/.
+ * Screenshots go to docs/screenshots/ unless --shots-dir=PATH is passed.
  */
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { createServer } from "node:http";
@@ -34,7 +34,6 @@ import net from "node:net";
 import WebSocket, { WebSocketServer } from "ws";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const SHOTS = join(ROOT, "docs/screenshots");
 
 // ── options ─────────────────────────────────────────────────────────────────
 
@@ -43,6 +42,7 @@ const opt = (name) => argv.find((a) => a.startsWith(`--${name}=`))?.split("=").s
 const flag = (name) => argv.includes(`--${name}`);
 const PHASES = new Set((opt("phases") ?? "A,B,C").toUpperCase().split(",").map((s) => s.trim()).filter(Boolean));
 const KEEP = flag("keep");
+const SHOTS = resolve(ROOT, opt("shots-dir") ?? "docs/screenshots");
 const SKIP_BUILD = flag("skip-build");
 
 function findTwitchCli() {
@@ -475,7 +475,8 @@ async function startFakeEventSub() {
 async function startAria(name, env) {
   const port = env.PORT ? Number(env.PORT) : await freePort();
   const dataDir = mkdtempSync(join(TMP, `${name}-data-`));
-  const p = start(name, join(ROOT, "node_modules/.bin/tsx"), ["src/main.ts"], {
+  // The tsx CLI opens an extra IPC socket; the Node loader only transpiles.
+  const p = start(name, process.execPath, ["--import", "tsx", "src/main.ts"], {
     cwd: join(ROOT, "packages/server"),
     env: {
       PORT: String(port),
